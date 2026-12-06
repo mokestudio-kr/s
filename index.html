@@ -61,7 +61,6 @@
     const base = `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일 (${WEEK[new Date(dayMs(s)).getUTCDay()]})`
     return [base, d === 0 ? '오늘' : d === 1 ? '내일' : '']
   }
-  const hm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : '시'}` }
   const msg = (text, retry) => {
     $('sub').textContent = ''
     const box = document.createElement('div'); box.className = 'msg'; box.textContent = text
@@ -98,8 +97,7 @@
     for (const x of items) {
       const li = document.createElement('li'); if (x.date === today) li.className = 'today'
       const when = document.createElement('div'); when.className = 'when'; const [day, rel] = label(x.date); when.textContent = day
-      const time = [rel, hm(x.time || data.time)].filter(Boolean).join(' · ')
-      if (time) { const sm = document.createElement('small'); sm.textContent = time; when.append(sm) }
+      if (rel) { const sm = document.createElement('small'); sm.textContent = rel; when.append(sm) }
       const title = document.createElement('div'); title.className = 'title'; title.textContent = x.title
       li.append(when, title); ol.append(li)
     }

@@ -14,7 +14,7 @@
 <!--icon--><link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="icon.png"><!--/icon-->
 <title>업로드 일정 · 모크스튜디오</title>
-<!-- 장부 608: 이름(모크스튜디오)·아이콘 = 그 대행사(publish.mjs 가 넣음 — 클라이언트가 보는 곳이라 대행사 브랜드). 로고가 없으면 아이콘 줄을 뺌 · 장부 624: 글자 로고(logo.svg, 어두운 화면 logo-dark.svg)가 있으면 맨 위에 높이 22, 아래 이름 줄은 뺌 -->
+<!-- 장부 608: 이름(모크스튜디오)·아이콘 = 그 대행사(publish.mjs 가 넣음 — 클라이언트가 보는 곳이라 대행사 브랜드). 로고가 없으면 아이콘 줄을 뺌 · 장부 639: 로고는 맨 위에 크게 말고 왼쪽 아래 작은 글씨(아이콘 14 + 이름 12) — 블루 폴더 판과 같음 -->
 <!-- 장부 601: 클라이언트용 업로드 일정 — 로그인 없음. 주소 # 뒤 토큰(서버로 안 감)으로 그 클라이언트 줄 하나만 읽는다(schedule_view). 공개 키는 원래 공개용 -->
 <script>window.SCHED = { url: 'https://gyyqwbshqqoaefdvpcej.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5eXF3YnNocXFvYWVmZHZwY2VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNTYwMTAsImV4cCI6MjExMTkzMjAxMH0.iXiT2K-IG48NKBM66l6bzA9kx0l1chRq2Ffbp0WiaDQ', brand: '모크스튜디오' }</script>
 <style>
@@ -36,17 +36,14 @@
   .msg button { margin-top: 12px; height: 32px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
   footer { display: flex; align-items: center; gap: 6px; margin-top: 40px; font-size: 12px; color: var(--text-3); }
   footer img { width: 14px; height: 14px; }
-  .logo { display: block; margin: 0 0 24px; }
-  .logo img { display: block; height: 22px; width: auto; }
 </style>
 </head>
 <body>
 <main>
-  <!--logo--><picture class="logo"><!--dark--><source srcset="logo-dark.svg" media="(prefers-color-scheme: dark)"><!--/dark--><img src="logo.svg" alt="모크스튜디오"></picture><!--/logo-->
   <h1 id="name">업로드 일정</h1>
   <p class="sub" id="sub">불러오는 중…</p>
   <div id="list"></div>
-  
+  <footer><!--icon--><img src="favicon.svg" alt=""><!--/icon--><span id="brand">모크스튜디오</span></footer>
 </main>
 <script>
 (() => {

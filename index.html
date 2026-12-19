@@ -18,8 +18,8 @@
 <!-- 장부 601: 클라이언트용 업로드 일정 — 로그인 없음. 주소 # 뒤 토큰(서버로 안 감)으로 그 클라이언트 줄 하나만 읽는다(schedule_view). 공개 키는 원래 공개용 -->
 <script>window.SCHED = { url: 'https://gyyqwbshqqoaefdvpcej.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5eXF3YnNocXFvYWVmZHZwY2VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNTYwMTAsImV4cCI6MjExMTkzMjAxMH0.iXiT2K-IG48NKBM66l6bzA9kx0l1chRq2Ffbp0WiaDQ', brand: '모크스튜디오' }</script>
 <style>
-  :root { --bg: #fff; --text: #37352f; --text-2: rgba(55,53,47,0.65); --text-3: rgba(55,53,47,0.45); --line: rgba(55,53,47,0.09); --today: #2f6bff; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #191919; --text: rgba(255,255,255,0.9); --text-2: rgba(255,255,255,0.55); --text-3: rgba(255,255,255,0.35); --line: rgba(255,255,255,0.08); --today: #529cca; } }
+  :root { --bg: #fff; --text: #37352f; --text-2: rgba(55,53,47,0.65); --text-3: rgba(55,53,47,0.45); --line: rgba(55,53,47,0.09); --today: #2f6bff; --up: #448361; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #191919; --text: rgba(255,255,255,0.9); --text-2: rgba(255,255,255,0.55); --text-3: rgba(255,255,255,0.35); --line: rgba(255,255,255,0.08); --today: #529cca; --up: #4dab9a; } }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", "Malgun Gothic", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -34,6 +34,21 @@
   li.today .when { color: var(--today); font-weight: 600; }
   .msg { padding: 24px 0; color: var(--text-2); font-size: 15px; word-break: keep-all; }
   .msg button { margin-top: 12px; height: 32px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  /* 장부 921: 클라이언트 페이지(팔로워 · 이번 달 영상) — page 칸이 있을 때만 */
+  h2 { margin: 32px 0 10px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+  .fol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .fol > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+  .fol .p { font-size: 13px; color: var(--text-2); }
+  .fol .n { margin-top: 2px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .fol .c { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .fol .c.up { color: var(--up); }
+  .vids li { align-items: flex-start; }
+  .vids .when { flex-basis: 104px; }
+  .vids .views { flex: 0 0 auto; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vids .done { color: var(--up); font-weight: 600; }
+  .vids a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .vids .none { color: var(--text-3); }
+  .stamp { margin-top: 14px; font-size: 12px; color: var(--text-3); }
   footer { display: flex; align-items: center; gap: 6px; margin-top: 40px; font-size: 12px; color: var(--text-3); }
   footer img { width: 14px; height: 14px; }
 </style>
@@ -65,28 +80,67 @@
     $('list').replaceChildren(box)
   }
   // 장부 607: 열어 둔 채로도 바뀐 일정이 들어오게 — 30초마다 + 화면으로 돌아올 때 조용히 다시 읽음(같으면 그대로, 실패하면 보던 것 유지)
-  let shown = '', busy = false
+  let shown = '', address = '', pending = null
+  function clearPage() {
+    shown = ''
+    $('name').textContent = '업로드 일정'
+    document.title = '업로드 일정 · ' + window.SCHED.brand
+    $('sub').textContent = '불러오는 중…'
+    $('list').replaceChildren()
+  }
   async function load(quiet) {
-    if (quiet !== true) quiet = false
-    if (busy) return
-    const token = decodeURIComponent(location.hash.slice(1))
-    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) { shown = ''; $('name').textContent = '업로드 일정'; return msg('링크가 맞지 않아요. 받은 링크를 끝까지 그대로 열어 주세요.') }
-    if (!quiet) { shown = ''; $('name').textContent = '업로드 일정'; document.title = `업로드 일정 · ${window.SCHED.brand}`; $('sub').textContent = '불러오는 중…'; $('list').replaceChildren() }
-    busy = true
+    const requested = location.hash
+    if (quiet === true && address === requested && pending) return
+    const keep = quiet === true && address === requested && !!shown
+    pending?.abort()
+    pending = null
+    address = requested
+    if (!keep) clearPage()
+    let token = ''
+    try { token = decodeURIComponent(requested.slice(1)) } catch { /* 손상된 링크 */ }
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) {
+      clearPage()
+      return msg('링크가 맞지 않아요. 받은 링크를 끝까지 그대로 열어 주세요.')
+    }
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000)
+    pending = ac
+    // 링크가 바뀐 뒤 도착한 이전 고객의 결과와 오류는 반영하지 않는다.
+    const current = () => pending === ac && location.hash === requested
     let data
     try {
       const r = await fetch(`${window.SCHED.url}/rest/v1/rpc/schedule_view`, { method: 'POST', cache: 'no-store', signal: ac.signal, headers: { 'content-type': 'application/json', apikey: window.SCHED.key }, body: JSON.stringify({ p_token: token }) })
       if (!r.ok) throw new Error(String(r.status))
       data = await r.json()
-    } catch { if (quiet && shown) return; shown = ''; return msg('일정을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요.', true) }
-    finally { clearTimeout(t); busy = false }
+      if (!current()) return
+    } catch {
+      if (!current()) return
+      if (keep) {
+        if (!$('stale')) {
+          const note = document.createElement('p')
+          note.id = 'stale'
+          note.setAttribute('role', 'status')
+          note.textContent = '최신 일정을 확인하지 못했어요. 마지막으로 확인한 내용을 표시합니다.'
+          $('list').prepend(note)
+        }
+        return
+      }
+      clearPage()
+      return msg('일정을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요.', true)
+    } finally {
+      clearTimeout(t)
+      if (pending === ac) pending = null
+    }
+    $('stale')?.remove()
+    if (!data) {
+      clearPage()
+      return msg('이 링크는 더 이상 열리지 않아요. 담당자에게 새 링크를 요청해 주세요.')
+    }
     today = kday()
     const key = JSON.stringify([token, today, data])
     if (key === shown) return
     shown = key
-    if (!data) return msg('이 링크는 더 이상 열리지 않아요. 담당자에게 새 링크를 요청해 주세요.')
     $('name').textContent = data.name || '업로드 일정'; document.title = data.name ? `${data.name} 업로드 일정 · ${window.SCHED.brand}` : `업로드 일정 · ${window.SCHED.brand}`
+    if (data.page && typeof data.page === 'object') return showPage(data.page, data.at)
     $('sub').textContent = '업로드 일정'
     const items = (data.items || []).filter(x => x.date >= today)
     if (!items.length) return msg('다가오는 업로드가 아직 없어요.')
@@ -99,6 +153,53 @@
       li.append(when, title); ol.append(li)
     }
     $('list').replaceChildren(ol)
+  }
+  // 장부 921: 클라이언트 페이지 — 지금 팔로워(플랫폼마다 마지막 기록·지난 기록과 차이) · 이번 달 촬영 영상(예정일 또는 올라감 + 조회수). 기록이 없는 칸은 안 그림
+  const num = n => Number(n).toLocaleString('ko-KR')
+  const stageLabels = new Map([['planning', '기획'], ['filming', '촬영 예정'], ['editing', '편집'], ['scheduled', '업로드 예정']])
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+  const safeUrl = u => /^https:\/\/(www\.|m\.)?(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)\//.test(u || '') ? u : ''
+  function showPage(pg, at) {
+    // 맨 위 = 이번 달(한국 날짜) 현황 · 영상 묶음 제목 = 촬영한 달(이번 달 촬영이 없으면 가장 최근 촬영의 달)
+    const m = /^(\d{4})-(\d{2})$/.exec(pg.m || '') || /^(\d{4})-(\d{2})/.exec(today)
+    $('sub').textContent = `${+today.slice(5, 7)}월 업로드 현황`
+    const out = []
+    const fol = (Array.isArray(pg.f) ? pg.f : []).filter(x => x && Number.isFinite(x.n))
+    if (fol.length) {
+      out.push(el('h2', '', '지금 팔로워'))
+      const box = el('div', 'fol')
+      for (const x of fol) {
+        const card = el('div')
+        card.append(el('div', 'p', x.p), el('div', 'n', num(x.n)))
+        const c = Number.isFinite(x.c) ? el('div', 'c' + (x.c > 0 ? ' up' : ''), `지난 기록보다 ${x.c > 0 ? '+' : ''}${num(x.c)}`) : null
+        if (c) card.append(c)
+        if (x.d) card.append(el('div', 'c', `${+x.d.slice(5, 7)}월 ${+x.d.slice(8, 10)}일 기록`))
+        box.append(card)
+      }
+      out.push(box)
+    }
+    out.push(el('h2', '', `${+m[2]}월 촬영 영상`))
+    const vids = (Array.isArray(pg.v) ? pg.v : []).filter(x => x && typeof x === 'object')
+    if (!vids.length) out.push(el('div', 'msg', '이번 달 영상이 아직 없어요.'))
+    else {
+      const ol = el('ol', 'vids')
+      for (const x of vids) {
+        const li = el('li'), when = el('div', 'when')
+        if (x.up) when.append(el('span', 'done', '올라감'))
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(x.d || '')) { const [day, rel] = label(x.d); when.textContent = day; if (rel) when.append(el('small', '', rel)); if (x.d === today) li.className = 'today' }
+        else when.append(el('span', 'none', '날짜 미정'))
+        if (!x.up && stageLabels.has(x.s)) when.append(el('small', '', stageLabels.get(x.s)))
+        if (x.up && /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') && x.d <= today) { const [day] = label(x.d); when.append(el('small', '', day)) }
+        const title = el('div', 'title'), u = x.up ? safeUrl(x.u) : ''
+        if (u) { const a = el('a', '', x.t || '영상'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; title.append(a) } else title.textContent = x.t || '영상'
+        li.append(when, title)
+        if (Number.isFinite(x.n)) li.append(el('div', 'views', `조회수 ${num(x.n)}`))
+        ol.append(li)
+      }
+      out.push(ol)
+    }
+    if (at) { const d = new Date(at); if (!isNaN(d)) out.push(el('div', 'stamp', `${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(d)}에 새로 고침`)) }
+    $('list').replaceChildren(...out)
   }
   addEventListener('hashchange', () => load())
   const again = () => { if (document.visibilityState === 'visible') load(true) }
